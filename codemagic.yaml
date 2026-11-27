@@ -4,9 +4,19 @@ workflows:
     max_build_duration: 30
     instance_type: mac_mini_m2
     scripts:
-      - name: Prepare WidgetSources & Info.plist
+      - name: Prepare WidgetSources, Shared Models & Info.plist
         script: |
-          mkdir -p WidgetSources
+          mkdir -p WidgetSources Sources Assets/Assets.xcassets
+
+          if [ -f "CunningSharedModels.swift" ]; then
+            cp CunningSharedModels.swift Sources/CunningSharedModels.swift
+            cp CunningSharedModels.swift WidgetSources/CunningSharedModels.swift
+          fi
+
+          if [ -f "CunningWidgetShared.swift" ]; then
+            cp CunningWidgetShared.swift WidgetSources/CunningWidgetShared.swift
+          fi
+
           cat << 'EOF' > WidgetSources/Info.plist
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

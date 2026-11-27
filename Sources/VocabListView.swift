@@ -1,3 +1,4 @@
+// VocabListView.swift
 import SwiftUI
 
 enum VocabFilter: String, CaseIterable {
@@ -133,7 +134,6 @@ struct VocabListView: View {
                 }
                 .searchable(text: $searchText, prompt: "Search words or phrases")
             }
-            .preferredColorScheme(currentAppearance.colorScheme)
             .navigationTitle("LexiCunning")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -519,6 +519,10 @@ struct VocabListView: View {
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
 
+                    Text(AdvancedAISentenceEngine.hasConfiguredAPIKey ? "API key active on device." : "No API key saved; using smart offline fallback sentences.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+
                     HStack(spacing: 10) {
                         Button("Save Key") {
                             AdvancedAISentenceEngine.saveAPIKey(apiKeyInput)
@@ -599,7 +603,9 @@ struct VocabListView: View {
                 entries = updated
                 VocabStorage.save(entries)
                 isGeneratingAllExamples = false
-                statusBannerText = "Refreshed examples across \(entries.count) entries."
+                statusBannerText = AdvancedAISentenceEngine.hasConfiguredAPIKey
+                    ? "Refreshed examples across \(entries.count) entries."
+                    : "Updated \(entries.count) entries using offline smart examples."
             }
         }
     }

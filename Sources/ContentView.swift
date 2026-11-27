@@ -1,15 +1,12 @@
+// ContentView.swift
 import SwiftUI
 
 struct ContentView: View {
     @State private var entries: [VocabEntry] = VocabStorage.load()
-    @AppStorage("app_appearance_mode_v1") private var appearanceMode = "System"
+    @AppStorage("lexicunning_appearance_mode_v1") private var appearanceMode = AppAppearanceMode.system.rawValue
 
     private var selectedColorScheme: ColorScheme? {
-        switch appearanceMode {
-        case "Dark": return .dark
-        case "Light": return .light
-        default: return nil
-        }
+        (AppAppearanceMode(rawValue: appearanceMode) ?? .system).colorScheme
     }
 
     private var dueCount: Int {

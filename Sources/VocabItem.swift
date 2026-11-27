@@ -63,6 +63,34 @@ struct VocabEntry: Identifiable, Codable, Equatable {
         nextReviewDate = try container.decodeIfPresent(Date.self, forKey: .nextReviewDate) ?? Date()
     }
 
+    var asSharedEntry: SharedVocabEntry {
+        SharedVocabEntry(
+            id: id,
+            english: english,
+            meaning: meaning,
+            example: example,
+            isPhrase: isPhrase,
+            mastered: mastered,
+            easeFactor: easeFactor,
+            intervalDays: intervalDays,
+            repetitions: repetitions,
+            nextReviewDate: nextReviewDate
+        )
+    }
+
+    init(shared: SharedVocabEntry) {
+        self.id = shared.id
+        self.english = shared.english
+        self.meaning = shared.meaning
+        self.example = shared.example
+        self.isPhrase = shared.isPhrase
+        self.mastered = shared.mastered
+        self.easeFactor = shared.easeFactor
+        self.intervalDays = shared.intervalDays
+        self.repetitions = shared.repetitions
+        self.nextReviewDate = shared.nextReviewDate
+    }
+
     var isDueForReview: Bool {
         nextReviewDate <= Date()
     }
@@ -129,6 +157,7 @@ struct VocabEntry: Identifiable, Codable, Equatable {
             .split(whereSeparator: { !$0.isLetter })
             .map(String.init)
             .filter { $0.count >= 4 }
+            .sorted { $0.count > $1.count }
 
         for token in tokens {
             if let range = sourceExample.range(of: token, options: [.caseInsensitive, .diacriticInsensitive]) {
@@ -201,13 +230,16 @@ struct VocabEntry: Identifiable, Codable, Equatable {
 enum AdvancedAISentenceEngine {
     static let apiKeyDefaultsKey = "gemini_api_key_v1"
 
+    static var hasConfiguredAPIKey: Bool {
+        !resolvedAPIKey.isEmpty
+    }
+
     static var resolvedAPIKey: String {
         if let saved = UserDefaults.standard.string(forKey: apiKeyDefaultsKey)?.trimmingCharacters(in: .whitespacesAndNewlines),
            !saved.isEmpty {
             return saved
         }
-        let inlineKey = ""
-        return inlineKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        return ""
     }
 
     static func saveAPIKey(_ key: String) {
@@ -595,50 +627,17 @@ final class SpeechManager: NSObject, ObservableObject, AVSpeechSynthesizerDelega
 }
 
 enum VocabStorage {
-    static let storageKey = "lexicunning_vocab_entries_v1"
-
     static var defaultEntries: [VocabEntry] {
-        [
-            VocabEntry(
-                english: "Make up your mind",
-                meaning: "Decide / make a firm choice",
-                example: "I can't make up my mind which course to take.",
-                isPhrase: true,
-                mastered: false
-            ),
-            VocabEntry(
-                english: "Accurate",
-                meaning: "Correct and exact in all details",
-                example: "Give me an accurate estimate before we start.",
-                isPhrase: false,
-                mastered: false
-            ),
-            VocabEntry(
-                english: "Pay off",
-                meaning: "Succeed or bring good results over time",
-                example: "All those late nights will finally pay off.",
-                isPhrase: true,
-                mastered: false
-            )
-        ]
+        SharedVocabStore.defaultEntries.map(VocabEntry.init(shared:))
     }
 
     static func load() -> [VocabEntry] {
-        guard let raw = UserDefaults.standard.string(forKey: storageKey),
-              let data = raw.data(using: .utf8),
-              let decoded = try? JSONDecoder().decode([VocabEntry].self, from: data),
-              !decoded.isEmpty else {
-            return defaultEntries
-        }
-        return decoded
+        let items = SharedVocabStore.loadEntries().map(VocabEntry.init(shared:))
+        return items.isEmpty ? defaultEntries : items
     }
 
     static func save(_ entries: [VocabEntry]) {
-        guard let data = try? JSONEncoder().encode(entries),
-              let raw = String(data: data, encoding: .utf8) else {
-            return
-        }
-        UserDefaults.standard.set(raw, forKey: storageKey)
+        SharedVocabStore.saveEntries(entries.map(\.asSharedEntry))
     }
 
     static func exportJSON(_ entries: [VocabEntry]) -> String {

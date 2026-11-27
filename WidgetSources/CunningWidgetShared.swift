@@ -2,68 +2,24 @@ import Foundation
 import SwiftUI
 import WidgetKit
 
-struct VocabEntry: Identifiable, Codable, Equatable {
-    var id: UUID = UUID()
-    var english: String
-    var meaning: String
-    var example: String
-    var isPhrase: Bool
-    var mastered: Bool = false
-    var easeFactor: Double = 2.5
-    var intervalDays: Int = 0
-    var repetitions: Int = 0
-    var nextReviewDate: Date = Date()
-}
-
-enum VocabStorage {
-    static let storageKey = "saved_vocab_entries_v1"
-
-    static var defaultEntries: [VocabEntry] {
-        [
-            VocabEntry(
-                english: "Make up your mind",
-                meaning: "Decide / make a firm choice",
-                example: "I can't make up my mind which course to take.",
-                isPhrase: true
-            ),
-            VocabEntry(
-                english: "Accurate",
-                meaning: "Correct and exact in all details",
-                example: "Give me an accurate estimate before we start.",
-                isPhrase: false
-            )
-        ]
-    }
-
-    static func load() -> [VocabEntry] {
-        guard let raw = UserDefaults.standard.string(forKey: storageKey),
-              let data = raw.data(using: .utf8),
-              let decoded = try? JSONDecoder().decode([VocabEntry].self, from: data),
-              !decoded.isEmpty else {
-            return defaultEntries
-        }
-        return decoded
-    }
-}
-
 struct CunningWidgetEntry: TimelineEntry {
     let date: Date
-    let entry: VocabEntry
+    let entry: SharedVocabEntry
 }
 
 struct CunningWidgetProvider: TimelineProvider {
     func placeholder(in context: Context) -> CunningWidgetEntry {
-        CunningWidgetEntry(date: Date(), entry: VocabStorage.defaultEntries.first!)
+        CunningWidgetEntry(date: Date(), entry: SharedVocabStore.defaultEntries.first!)
     }
 
     func getSnapshot(in context: Context, completion: @escaping (CunningWidgetEntry) -> Void) {
-        let items = VocabStorage.load()
-        completion(CunningWidgetEntry(date: Date(), entry: items.first ?? VocabStorage.defaultEntries.first!))
+        let items = SharedVocabStore.loadEntries()
+        completion(CunningWidgetEntry(date: Date(), entry: items.first ?? SharedVocabStore.defaultEntries.first!))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<CunningWidgetEntry>) -> Void) {
-        let items = VocabStorage.load()
-        let pool = items.isEmpty ? VocabStorage.defaultEntries : items
+        let items = SharedVocabStore.loadEntries()
+        let pool = items.isEmpty ? SharedVocabStore.defaultEntries : items
         let now = Date()
         var entries: [CunningWidgetEntry] = []
 
@@ -102,7 +58,7 @@ struct CunningWidgetEntryView: View {
                 .foregroundStyle(.secondary)
                 .lineLimit(2)
 
-            if !entry.entry.example.isEmpty {
+            if !entry.entry.example.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 Text("“\(entry.entry.example)”")
                     .font(.caption2)
                     .foregroundStyle(.primary.opacity(0.8))

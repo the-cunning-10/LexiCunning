@@ -1,3 +1,4 @@
+// ReviewView.swift
 import SwiftUI
 
 struct ReviewView: View {
@@ -11,6 +12,8 @@ struct ReviewView: View {
     @State private var showMeaning = false
     @State private var mode: ReviewMode = .flashcard
     @State private var selectedChoice: String?
+    @State private var activeFillBlankChoices: [String] = []
+    @State private var fillBlankChoiceKey: String = ""
     @State private var isGeneratingOnlineExample = false
 
     @State private var selectedExamLength = 6
@@ -72,13 +75,21 @@ struct ReviewView: View {
         return examQuestions[min(examIndex, examQuestions.count - 1)]
     }
 
-    private func choices(for target: VocabEntry) -> [String] {
+    private func buildChoices(for target: VocabEntry) -> [String] {
         let distractors = entries
             .filter { $0.id != target.id }
             .map(\.english)
             .shuffled()
             .prefix(2)
         return ([target.english] + distractors).shuffled()
+    }
+
+    private func prepareFillBlankChoicesIfNeeded(for item: VocabEntry) {
+        let key = "\(item.id.uuidString)-\(item.english)-\(entries.count)"
+        if fillBlankChoiceKey != key || activeFillBlankChoices.isEmpty {
+            fillBlankChoiceKey = key
+            activeFillBlankChoices = buildChoices(for: item)
+        }
     }
 
     var body: some View {
@@ -105,8 +116,11 @@ struct ReviewView: View {
                     .onChange(of: mode) { newMode in
                         showMeaning = false
                         selectedChoice = nil
+                        fillBlankChoiceKey = ""
                         examGeneratedExample = ""
-                        if newMode == .aiExam {
+                        if newMode == .fillBlank, let item = currentItem {
+                            prepareFillBlankChoicesIfNeeded(for: item)
+                        } else if newMode == .aiExam {
                             startSmartExam(customPool: nil, count: selectedExamLength)
                         }
                     }
@@ -149,9 +163,20 @@ struct ReviewView: View {
             .onAppear {
                 touchDailyStreak()
                 normalizePosition()
+                if mode == .fillBlank, let item = currentItem {
+                    prepareFillBlankChoicesIfNeeded(for: item)
+                }
             }
             .onChange(of: entries.count) { _ in
                 normalizePosition()
+                fillBlankChoiceKey = ""
+            }
+            .onChange(of: currentPos) { _ in
+                selectedChoice = nil
+                fillBlankChoiceKey = ""
+                if mode == .fillBlank, let item = currentItem {
+                    prepareFillBlankChoicesIfNeeded(for: item)
+                }
             }
             .onDisappear {
                 showMeaning = false
@@ -663,7 +688,7 @@ struct ReviewView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 4)
 
-                let opts = choices(for: item)
+                let opts = activeFillBlankChoices.isEmpty ? buildChoices(for: item) : activeFillBlankChoices
                 if opts.count >= 2 {
                     VStack(spacing: 6) {
                         ForEach(opts, id: \.self) { option in
@@ -739,6 +764,11 @@ struct ReviewView: View {
         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         .shadow(color: .black.opacity(0.06), radius: 10, x: 0, y: 4)
         .padding(.horizontal)
+        .onAppear {
+            if mode == .fillBlank {
+                prepareFillBlankChoicesIfNeeded(for: item)
+            }
+        }
     }
 
     private func refreshOnlineExample(for item: VocabEntry) {
@@ -870,6 +900,7 @@ struct ReviewView: View {
 
         showMeaning = false
         selectedChoice = nil
+        fillBlankChoiceKey = ""
         if !orderedEntries.isEmpty {
             currentPos = (currentPos + 1) % orderedEntries.count
         }
@@ -878,6 +909,7 @@ struct ReviewView: View {
     private func resetSession() {
         showMeaning = false
         selectedChoice = nil
+        fillBlankChoiceKey = ""
         examGeneratedExample = ""
         storedReviewedIDs = "[]"
         currentPos = 0
