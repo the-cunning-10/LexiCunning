@@ -1,0 +1,61 @@
+name: MyFirstApp
+options:
+  bundleIdPrefix: com.dev
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  MyFirstApp:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: Sources
+        excludes:
+          - "**/CunningWidget.swift"
+      - path: Assets/Assets.xcassets
+        optional: true
+    dependencies:
+      - target: CunningWidget
+        embed: true
+    settings:
+      base:
+        SUPPORTED_PLATFORMS: iphoneos
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SWIFT_ENABLE_EXPLICIT_MODULES: "NO"
+        CLANG_ENABLE_EXPLICIT_MODULES: "NO"
+        CODE_SIGN_IDENTITY: ""
+        CODE_SIGNING_REQUIRED: "NO"
+        CODE_SIGNING_ALLOWED: "NO"
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: LexiCunning
+        CFBundleName: LexiCunning
+        UILaunchScreen: {}
+
+  CunningWidget:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: WidgetSources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.dev.MyFirstApp.CunningWidget
+        SUPPORTED_PLATFORMS: iphoneos
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_ENABLE_EXPLICIT_MODULES: "NO"
+        CLANG_ENABLE_EXPLICIT_MODULES: "NO"
+        CODE_SIGN_IDENTITY: ""
+        CODE_SIGNING_REQUIRED: "NO"
+        CODE_SIGNING_ALLOWED: "NO"
+    info:
+      path: WidgetSources/Info.plist
+      properties:
+        CFBundleDisplayName: The Cunning Widget
+        CFBundleName: CunningWidget
+        CFBundleShortVersionString: "1.0"
+        CFBundleVersion: "1"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension

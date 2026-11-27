@@ -1,0 +1,97 @@
+workflows:
+  ios-unsigned-ipa:
+    name: Build iOS Unsigned IPA
+    max_build_duration: 30
+    instance_type: mac_mini_m2
+    scripts:
+      - name: Prepare WidgetSources & Info.plist
+        script: |
+          mkdir -p WidgetSources
+          cat << 'EOF' > WidgetSources/Info.plist
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleDisplayName</key>
+            <string>The Cunning Widget</string>
+            <key>CFBundleName</key>
+            <string>CunningWidget</string>
+            <key>CFBundleShortVersionString</key>
+            <string>1.0</string>
+            <key>CFBundleVersion</key>
+            <string>1</string>
+            <key>NSExtension</key>
+            <dict>
+              <key>NSExtensionPointIdentifier</key>
+              <string>com.apple.widgetkit-extension</string>
+            </dict>
+          </dict>
+          </plist>
+          EOF
+
+      - name: Generate AppIcon Set
+        script: |
+          mkdir -p Assets/Assets.xcassets/AppIcon.appiconset
+          cat << 'EOF' > Assets/Assets.xcassets/Contents.json
+          {
+            "info": {
+              "author": "xcode",
+              "version": 1
+            }
+          }
+          EOF
+          ICON_FILE=$(find Assets -maxdepth 2 -type f \( -iname "icon*.png" -o -iname "icon*.jpg" -o -iname "icon*.jpeg" \) | head -n 1)
+          if [ -z "$ICON_FILE" ]; then
+            ICON_FILE=$(find Assets -maxdepth 2 -type f \( -iname "*.png" -o -iname "*.jpg" -o -iname "*.jpeg" \) | head -n 1)
+          fi
+          if [ -z "$ICON_FILE" ]; then
+            echo "ERROR: No icon image found inside Assets folder"
+            exit 1
+          fi
+          sips -s format png -z 1024 1024 "$ICON_FILE" --out Assets/Assets.xcassets/AppIcon.appiconset/icon-1024.png
+          cat << 'EOF' > Assets/Assets.xcassets/AppIcon.appiconset/Contents.json
+          {
+            "images": [
+              {
+                "filename": "icon-1024.png",
+                "idiom": "universal",
+                "platform": "ios",
+                "size": "1024x1024"
+              }
+            ],
+            "info": {
+              "author": "xcode",
+              "version": 1
+            }
+          }
+          EOF
+
+      - name: Install XcodeGen
+        script: |
+          brew install xcodegen
+
+      - name: Generate Xcode Project
+        script: |
+          xcodegen generate
+
+      - name: Build Unsigned App
+        script: |
+          xcodebuild -project MyFirstApp.xcodeproj \
+            -scheme MyFirstApp \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            SWIFT_ENABLE_EXPLICIT_MODULES=NO \
+            CLANG_ENABLE_EXPLICIT_MODULES=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Package IPA
+        script: |
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/MyFirstApp.app Payload/
+          zip -r MyFirstApp.ipa Payload
+
+    artifacts:
+      - MyFirstApp.ipa
