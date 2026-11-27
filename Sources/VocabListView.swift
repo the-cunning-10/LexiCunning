@@ -6,8 +6,23 @@ enum VocabFilter: String, CaseIterable {
     case mastered = "Mastered"
 }
 
+enum AppAppearanceMode: String, CaseIterable {
+    case system = "System"
+    case light = "Light"
+    case dark = "Dark"
+
+    var colorScheme: ColorScheme? {
+        switch self {
+        case .system: return nil
+        case .light: return .light
+        case .dark: return .dark
+        }
+    }
+}
+
 struct VocabListView: View {
     @Binding var entries: [VocabEntry]
+    @AppStorage("lexicunning_appearance_mode_v1") private var storedAppearance = AppAppearanceMode.system.rawValue
     @ObservedObject private var speech = SpeechManager.shared
 
     @State private var filter: VocabFilter = .all
@@ -19,6 +34,14 @@ struct VocabListView: View {
     @State private var statusBannerText: String?
     @State private var isTestingGemini = false
     @State private var isGeneratingAllExamples = false
+
+    @State private var isSelectionMode = false
+    @State private var selectedIDs: Set<UUID> = []
+    @State private var showDeleteConfirmation = false
+
+    private var currentAppearance: AppAppearanceMode {
+        AppAppearanceMode(rawValue: storedAppearance) ?? .system
+    }
 
     private var dueCount: Int {
         entries.filter(\.isDueForReview).count
@@ -69,6 +92,10 @@ struct VocabListView: View {
                         }
                         .pickerStyle(.segmented)
 
+                        if isSelectionMode {
+                            selectionToolbar
+                        }
+
                         if let banner = statusBannerText {
                             HStack(spacing: 8) {
                                 Image(systemName: "sparkles")
@@ -102,52 +129,108 @@ struct VocabListView: View {
                     }
                     .padding(.horizontal)
                     .padding(.top, 8)
-                    .padding(.bottom, 104)
+                    .padding(.bottom, 108)
                 }
                 .searchable(text: $searchText, prompt: "Search words or phrases")
             }
+            .preferredColorScheme(currentAppearance.colorScheme)
             .navigationTitle("LexiCunning")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Menu {
-                        Button {
-                            apiKeyInput = AdvancedAISentenceEngine.resolvedAPIKey
-                            showGeminiSettingsSheet = true
-                        } label: {
-                            Label("Gemini API Key", systemImage: "key.fill")
+                    if isSelectionMode {
+                        Button("Cancel") {
+                            exitSelectionMode()
                         }
+                        .font(.subheadline.weight(.semibold))
+                    } else {
+                        Menu {
+                            Button {
+                                apiKeyInput = AdvancedAISentenceEngine.resolvedAPIKey
+                                showGeminiSettingsSheet = true
+                            } label: {
+                                Label("Gemini API Key", systemImage: "key.fill")
+                            }
 
-                        Button {
-                            regenerateExamplesForAll()
+                            Menu {
+                                ForEach(AppAppearanceMode.allCases, id: \.self) { mode in
+                                    Button {
+                                        storedAppearance = mode.rawValue
+                                        statusBannerText = "Appearance set to \(mode.rawValue)."
+                                    } label: {
+                                        HStack {
+                                            Text(mode.rawValue)
+                                            if currentAppearance == mode {
+                                                Image(systemName: "checkmark")
+                                            }
+                                        }
+                                    }
+                                }
+                            } label: {
+                                Label("Appearance (\(currentAppearance.rawValue))", systemImage: "circle.lefthalf.filled")
+                            }
+
+                            Button {
+                                isSelectionMode = true
+                                selectedIDs.removeAll()
+                            } label: {
+                                Label("Select & Delete", systemImage: "checkmark.circle.badge.xmark")
+                            }
+                            .disabled(entries.isEmpty)
+
+                            Divider()
+
+                            Button {
+                                regenerateExamplesForAll()
+                            } label: {
+                                Label(
+                                    isGeneratingAllExamples ? "Generating Examples..." : "Refresh All AI Examples",
+                                    systemImage: "sparkles"
+                                )
+                            }
+                            .disabled(isGeneratingAllExamples || entries.isEmpty)
                         } label: {
-                            Label(
-                                isGeneratingAllExamples ? "Generating Examples..." : "Refresh All AI Examples",
-                                systemImage: "sparkles"
-                            )
+                            Image(systemName: "ellipsis")
+                                .font(.body.weight(.semibold))
+                                .frame(width: 34, height: 34)
+                                .background(Color.indigo.opacity(0.14))
+                                .foregroundStyle(.indigo)
+                                .clipShape(Circle())
                         }
-                        .disabled(isGeneratingAllExamples || entries.isEmpty)
-                    } label: {
-                        Image(systemName: "ellipsis")
-                            .font(.body.weight(.semibold))
-                            .frame(width: 34, height: 34)
-                            .background(Color.indigo.opacity(0.14))
-                            .foregroundStyle(.indigo)
-                            .clipShape(Circle())
                     }
                 }
 
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        showAddSheet = true
-                    } label: {
-                        Image(systemName: "plus")
-                            .font(.body.weight(.bold))
-                            .frame(width: 34, height: 34)
-                            .background(Color.indigo)
-                            .foregroundStyle(.white)
-                            .clipShape(Circle())
+                    if isSelectionMode {
+                        Button(role: .destructive) {
+                            showDeleteConfirmation = true
+                        } label: {
+                            Label("Delete (\(selectedIDs.count))", systemImage: "trash.fill")
+                                .font(.caption.bold())
+                        }
+                        .disabled(selectedIDs.isEmpty)
+                    } else {
+                        Button {
+                            showAddSheet = true
+                        } label: {
+                            Image(systemName: "plus")
+                                .font(.body.weight(.bold))
+                                .frame(width: 34, height: 34)
+                                .background(Color.indigo)
+                                .foregroundStyle(.white)
+                                .clipShape(Circle())
+                        }
                     }
                 }
+            }
+            .confirmationDialog(
+                "Delete \(selectedIDs.count) selected item(s)?",
+                isPresented: $showDeleteConfirmation,
+                titleVisibility: .visible
+            ) {
+                Button("Delete Selected", role: .destructive) {
+                    deleteSelectedEntries()
+                }
+                Button("Cancel", role: .cancel) {}
             }
             .sheet(isPresented: $showAddSheet) {
                 EntryEditorSheet(title: "New Entry") { newEntry in
@@ -167,6 +250,64 @@ struct VocabListView: View {
                 geminiSettingsSheet
             }
         }
+    }
+
+    private var selectionToolbar: some View {
+        HStack(spacing: 10) {
+            Text("\(selectedIDs.count) selected")
+                .font(.caption.bold().monospacedDigit())
+                .foregroundStyle(.indigo)
+
+            Spacer()
+
+            Button(selectedIDs.count == filteredEntries.count && !filteredEntries.isEmpty ? "Clear All" : "Select All") {
+                if selectedIDs.count == filteredEntries.count && !filteredEntries.isEmpty {
+                    selectedIDs.removeAll()
+                } else {
+                    selectedIDs = Set(filteredEntries.map(\.id))
+                }
+            }
+            .font(.caption.bold())
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+
+            Button(role: .destructive) {
+                showDeleteConfirmation = true
+            } label: {
+                Label("Delete", systemImage: "trash")
+                    .font(.caption.bold())
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(.red)
+            .controlSize(.small)
+            .disabled(selectedIDs.isEmpty)
+        }
+        .padding(10)
+        .background(Color(.secondarySystemGroupedBackground))
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+
+    private func toggleSelection(for id: UUID) {
+        if selectedIDs.contains(id) {
+            selectedIDs.remove(id)
+        } else {
+            selectedIDs.insert(id)
+        }
+    }
+
+    private func deleteSelectedEntries() {
+        let countBefore = entries.count
+        entries.removeAll { selectedIDs.contains($0.id) }
+        let removedCount = countBefore - entries.count
+        VocabStorage.save(entries)
+        selectedIDs.removeAll()
+        isSelectionMode = false
+        statusBannerText = "Deleted \(removedCount) entry(ies)."
+    }
+
+    private func exitSelectionMode() {
+        isSelectionMode = false
+        selectedIDs.removeAll()
     }
 
     private var summaryStatsRow: some View {
@@ -200,9 +341,22 @@ struct VocabListView: View {
 
     private func entryCard(_ item: VocabEntry) -> some View {
         let isSpeaking = speech.speakingKey == "list-\(item.id)"
+        let isSelected = selectedIDs.contains(item.id)
 
         return VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top) {
+                if isSelectionMode {
+                    Button {
+                        toggleSelection(for: item.id)
+                    } label: {
+                        Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                            .font(.title3)
+                            .foregroundStyle(isSelected ? .indigo : .secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, 2)
+                }
+
                 VStack(alignment: .leading, spacing: 4) {
                     Text(item.english)
                         .font(.headline.bold())
@@ -296,6 +450,15 @@ struct VocabListView: View {
         .padding(14)
         .background(Color(.secondarySystemGroupedBackground))
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .stroke(isSelected ? Color.indigo : Color.clear, lineWidth: 1.5)
+        )
+        .onTapGesture {
+            if isSelectionMode {
+                toggleSelection(for: item.id)
+            }
+        }
     }
 
     private var emptyStateView: some View {
