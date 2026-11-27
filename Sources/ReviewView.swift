@@ -114,36 +114,26 @@ struct ReviewView: View {
                                 aiExamSection
                             } else if let item = currentItem {
                                 reviewCard(item)
-
-                                if mode == .flashcard {
-                                    Button {
-                                        withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
-                                            showMeaning.toggle()
-                                        }
-                                    } label: {
-                                        Label(showMeaning ? "Hide Meaning" : "Reveal Meaning", systemImage: showMeaning ? "eye.slash.fill" : "eye.fill")
-                                            .font(.subheadline.bold())
-                                            .frame(maxWidth: .infinity)
-                                            .padding(.vertical, 8)
-                                    }
-                                    .buttonStyle(.borderedProminent)
-                                    .padding(.horizontal)
-                                }
                             } else {
                                 emptyReviewState
                             }
                         }
                         .frame(maxWidth: .infinity)
-                        .padding(.bottom, 12)
+                        .padding(.bottom, 10)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
 
+                    if mode == .flashcard, currentItem != nil {
+                        fixedRevealMeaningButton
+                    }
+
                     if mode != .aiExam, let item = currentItem {
                         ratingBar(for: item)
-                            .padding(.bottom, 76)
+                            .padding(.top, 2)
+                            .padding(.bottom, 84)
                     } else {
                         Spacer()
-                            .frame(height: 76)
+                            .frame(height: 84)
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -174,6 +164,21 @@ struct ReviewView: View {
                 selectedChoice = nil
             }
         }
+    }
+
+    private var fixedRevealMeaningButton: some View {
+        Button {
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
+                showMeaning.toggle()
+            }
+        } label: {
+            Label(showMeaning ? "Hide Meaning" : "Reveal Meaning", systemImage: showMeaning ? "eye.slash.fill" : "eye.fill")
+                .font(.subheadline.bold())
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
+        }
+        .buttonStyle(.borderedProminent)
+        .padding(.horizontal)
     }
 
     private var fixedHeaderSection: some View {
