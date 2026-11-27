@@ -259,25 +259,25 @@ struct ReviewView: View {
     }
 
     private var topHeader: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 6) {
             Label("\(streakDays)d Streak", systemImage: "bolt.fill")
-                .font(.caption.bold().monospacedDigit())
+                .font(.caption2.bold().monospacedDigit())
                 .foregroundStyle(.indigo)
                 .lineLimit(1)
-                .minimumScaleFactor(0.85)
+                .minimumScaleFactor(0.8)
                 .fixedSize(horizontal: true, vertical: false)
 
             Label("Rev: \(activeReviewedCount)", systemImage: "flame.fill")
-                .font(.caption.bold().monospacedDigit())
+                .font(.system(size: 10, weight: .bold).monospacedDigit())
                 .foregroundStyle(.orange)
                 .lineLimit(1)
-                .minimumScaleFactor(0.85)
+                .minimumScaleFactor(0.75)
                 .fixedSize(horizontal: true, vertical: false)
 
             Button("Reset") {
                 resetSession()
             }
-            .font(.caption2.bold())
+            .font(.system(size: 10, weight: .bold))
             .buttonStyle(.bordered)
             .controlSize(.mini)
             .fixedSize(horizontal: true, vertical: false)
@@ -286,15 +286,15 @@ struct ReviewView: View {
 
             if !counterLabelText.isEmpty {
                 Text(counterLabelText)
-                    .font(.caption.bold().monospacedDigit())
+                    .font(.caption2.bold().monospacedDigit())
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
-                    .frame(minWidth: 44, alignment: .trailing)
+                    .frame(minWidth: 40, alignment: .trailing)
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(.horizontal, 12)
+        .padding(.horizontal, 10)
         .padding(.vertical, 7)
         .background(.ultraThinMaterial)
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
