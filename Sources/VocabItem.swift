@@ -317,7 +317,7 @@ enum AdvancedAISentenceEngine {
         Create ONE brand-new, natural English example sentence using the \(kindLabel) "\(clean)" (meaning: "\(meaning)").
         Context theme: \(pickedScenario).
         Requirements:
-        - Must include "\(clean)" naturally in context.
+        - Must include "\(clean)" naturally and grammatically correctly in context.
         - Avoid generic textbook clichés; make it sound like real spoken or written English.
         - Variation ID: \(salt)-\(UUID().uuidString.prefix(6)).
         - Return ONLY the sentence text with no quotes or extra notes.
@@ -400,14 +400,39 @@ enum AdvancedAISentenceEngine {
         let combinedSeed = abs(baseHash &+ (salt &* 7919) &+ Int.random(in: 1...9999))
         let wordCount = clean.split(separator: " ").count
 
+        let curatedBank: [String: [String]] = [
+            "pay off": [
+                "All those hours of daily practice will finally pay off when you speak fluently.",
+                "Starting small and staying consistent always seems to pay off in the end.",
+                "Her patience and hard work began to pay off after just a few months.",
+                "Investing extra time in preparation will pay off during the final presentation."
+            ],
+            "make up your mind": [
+                "Take a few minutes to compare both offers before you make up your mind.",
+                "Once you make up your mind, stick to the plan and move forward.",
+                "It is hard to make up your mind when every option has clear advantages.",
+                "You need to make up your mind before the registration deadline closes."
+            ],
+            "accurate": [
+                "Please double-check the figures so our report stays completely accurate.",
+                "Her summary of the meeting was short, clear, and remarkably accurate.",
+                "Using reliable sources helps keep your translation accurate and natural.",
+                "An accurate estimate saves the whole team from unexpected delays later."
+            ]
+        ]
+
+        if let curatedList = curatedBank[lower], !curatedList.isEmpty {
+            return curatedList[combinedSeed % curatedList.count]
+        }
+
         let subjects = ["Liam", "Maya", "Noah", "Sara", "Daniel", "Nadia", "Ethan", "Layla"]
         let settings = [
-            "at a coffee shop",
-            "during a quick call",
-            "on a late train",
-            "before a big presentation",
-            "while planning a trip",
-            "in a study group"
+            "during the team meeting",
+            "while reviewing the notes",
+            "in yesterday's conversation",
+            "before the project deadline",
+            "during our study session",
+            "in a real-world discussion"
         ]
         let subject = subjects[combinedSeed % subjects.count]
         let setting = settings[(combinedSeed / 7) % settings.count]
@@ -415,29 +440,29 @@ enum AdvancedAISentenceEngine {
         let places = ["japan", "brazil", "mexico", "chile", "egypt", "canada", "spain", "france", "germany", "italy", "korea", "china", "england", "london", "cairo", "tokyo"]
         if places.contains(lower) {
             let placeTemplates = [
-                "\(subject) talked \(setting) about how memorable \(clean) felt last spring.",
-                "If \(subject) visits \(clean) again, \(setting) will be the first stop to plan.",
-                "Many people \(setting) say \(clean) surprises you with its energy and food.",
-                "While \(setting), \(subject) noted two expressions worth knowing in \(clean)."
+                "\(subject) shared stories \(setting) about how memorable \(clean) felt last spring.",
+                "If \(subject) visits \(clean) again, exploring the local culture will be the top priority.",
+                "Many travelers say \(clean) surprises visitors with its history and energy.",
+                "While planning the trip, \(subject) highlighted two useful phrases for \(clean)."
             ]
             return placeTemplates[combinedSeed % placeTemplates.count]
         }
 
         if isPhrase || wordCount >= 2 {
             let phraseTemplates = [
-                "\(subject) reminded me \(setting) to \(clean) before making a move.",
-                "Right \(setting), \(subject) chose to \(clean) so everyone stayed on the same page.",
-                "It took \(subject) a minute \(setting) to \(clean), and it worked out well.",
-                "Whenever you need to \(clean), \(setting) is a great moment to test it."
+                "\(subject) used the expression “\(clean)” \(setting) to make the point clear.",
+                "Hearing “\(clean)” \(setting) showed how naturally native speakers use it.",
+                "\(subject) wrote down “\(clean)” \(setting) to practice it in everyday conversation.",
+                "Knowing when to say “\(clean)” can make your English sound much more natural."
             ]
             return phraseTemplates[combinedSeed % phraseTemplates.count]
         }
 
         let wordTemplates = [
-            "\(subject) used \(clean) \(setting) to explain the idea without overcomplicating it.",
-            "Hearing \(clean) \(setting) helped \(subject) remember how naturally it fits.",
-            "\(subject) picked \(clean) \(setting) because it captured the point cleanly.",
-            "Try working \(clean) into your notes \(setting) so it sticks in daily speech."
+            "\(subject) used the word “\(clean)” \(setting) to explain the idea clearly.",
+            "Seeing “\(clean)” in context \(setting) made its exact meaning easy to remember.",
+            "\(subject) chose the word “\(clean)” \(setting) because it fit the situation best.",
+            "Practicing “\(clean)” in a clear sentence helps lock it into active memory."
         ]
         return wordTemplates[combinedSeed % wordTemplates.count]
     }
@@ -494,6 +519,70 @@ enum SmartExamCoach {
         }
     }
 
+    private static func containsArabic(_ text: String) -> Bool {
+        text.unicodeScalars.contains { scalar in
+            (0x0600...0x06FF).contains(scalar.value) ||
+            (0x0750...0x077F).contains(scalar.value) ||
+            (0x08A0...0x08FF).contains(scalar.value)
+        }
+    }
+
+    private static func pickDistractors(
+        for target: VocabEntry,
+        from allEntries: [VocabEntry],
+        keyPath: KeyPath<VocabEntry, String>,
+        referenceText: String
+    ) -> [String] {
+        let targetIsArabic = containsArabic(referenceText)
+        let targetValue = referenceText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+
+        let others = allEntries.filter {
+            $0.id != target.id &&
+            $0[keyPath: keyPath].trimmingCharacters(in: .whitespacesAndNewlines).lowercased() != targetValue
+        }
+
+        let sameScript = others.filter { containsArabic($0[keyPath: keyPath]) == targetIsArabic }
+        let fallbackScript = others.filter { containsArabic($0[keyPath: keyPath]) != targetIsArabic }
+
+        var chosen: [String] = []
+        var seen: Set<String> = [targetValue]
+
+        for candidate in (sameScript.shuffled() + fallbackScript.shuffled()) {
+            let text = candidate[keyPath: keyPath].trimmingCharacters(in: .whitespacesAndNewlines)
+            let key = text.lowercased()
+            guard !text.isEmpty, !seen.contains(key) else { continue }
+            seen.insert(key)
+            chosen.append(text)
+            if chosen.count == 2 { break }
+        }
+
+        if chosen.count < 2 {
+            let englishBackups = [
+                "Postpone until tomorrow",
+                "Explain in simple terms",
+                "Avoid making a decision",
+                "Complete ahead of schedule"
+            ]
+            let arabicBackups = [
+                "يؤجل القرار لوقت لاحق",
+                "يشرح الفكرة بوضوح",
+                "يتجنب المخاطرة",
+                "ينجز المهمة بنجاح"
+            ]
+            let backups = targetIsArabic ? arabicBackups : englishBackups
+            for backup in backups.shuffled() {
+                let key = backup.lowercased()
+                if !seen.contains(key) {
+                    seen.insert(key)
+                    chosen.append(backup)
+                }
+                if chosen.count == 2 { break }
+            }
+        }
+
+        return chosen
+    }
+
     static func buildExam(from allEntries: [VocabEntry], questionCount: Int = 6) -> [AIExamQuestion] {
         guard allEntries.count >= 2 else { return [] }
 
@@ -510,11 +599,15 @@ enum SmartExamCoach {
             }
 
             let chosenKind = availableKinds[index % availableKinds.count]
-            let distractorsPool = allEntries.filter { $0.id != target.id }.shuffled()
 
             switch chosenKind {
             case .meaning:
-                let wrongMeanings = distractorsPool.prefix(2).map(\.meaning)
+                let wrongMeanings = pickDistractors(
+                    for: target,
+                    from: allEntries,
+                    keyPath: \.meaning,
+                    referenceText: target.meaning
+                )
                 let options = ([target.meaning] + wrongMeanings).shuffled()
                 return AIExamQuestion(
                     entry: target,
@@ -526,7 +619,12 @@ enum SmartExamCoach {
 
             case .fillBlank:
                 if let masked = target.maskedExample {
-                    let wrongWords = distractorsPool.prefix(2).map(\.english)
+                    let wrongWords = pickDistractors(
+                        for: target,
+                        from: allEntries,
+                        keyPath: \.english,
+                        referenceText: target.english
+                    )
                     let options = ([target.english] + wrongWords).shuffled()
                     return AIExamQuestion(
                         entry: target,
@@ -536,7 +634,12 @@ enum SmartExamCoach {
                         correctAnswer: target.english
                     )
                 } else {
-                    let wrongMeanings = distractorsPool.prefix(2).map(\.meaning)
+                    let wrongMeanings = pickDistractors(
+                        for: target,
+                        from: allEntries,
+                        keyPath: \.meaning,
+                        referenceText: target.meaning
+                    )
                     let options = ([target.meaning] + wrongMeanings).shuffled()
                     return AIExamQuestion(
                         entry: target,
@@ -548,7 +651,12 @@ enum SmartExamCoach {
                 }
 
             case .listenPick:
-                let wrongWords = distractorsPool.prefix(2).map(\.english)
+                let wrongWords = pickDistractors(
+                    for: target,
+                    from: allEntries,
+                    keyPath: \.english,
+                    referenceText: target.english
+                )
                 let options = ([target.english] + wrongWords).shuffled()
                 return AIExamQuestion(
                     entry: target,

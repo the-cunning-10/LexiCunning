@@ -1,4 +1,3 @@
-// ReviewView.swift
 import SwiftUI
 
 struct ReviewView: View {
@@ -94,7 +93,7 @@ struct ReviewView: View {
 
     var body: some View {
         NavigationStack {
-            ZStack {
+            ZStack(alignment: .top) {
                 LinearGradient(
                     colors: [Color.indigo.opacity(0.08), Color.purple.opacity(0.05), Color(.systemGroupedBackground)],
                     startPoint: .topLeading,
@@ -102,7 +101,7 @@ struct ReviewView: View {
                 )
                 .ignoresSafeArea()
 
-                VStack(spacing: 9) {
+                VStack(spacing: 8) {
                     topHeader
                     dailyFocusCard
 
@@ -154,12 +153,13 @@ struct ReviewView: View {
                         emptyReviewState
                     }
 
-                    Spacer(minLength: 88)
+                    Spacer(minLength: 82)
                 }
-                .padding(.top, 5)
+                .padding(.top, 2)
             }
             .navigationTitle("LexiCunning Review")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(.hidden, for: .navigationBar)
             .onAppear {
                 touchDailyStreak()
                 normalizePosition()
@@ -261,7 +261,7 @@ struct ReviewView: View {
             }
         }
         .padding(.horizontal, 12)
-        .padding(.vertical, 8)
+        .padding(.vertical, 7)
         .background(.ultraThinMaterial)
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         .padding(.horizontal)
