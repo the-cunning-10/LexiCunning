@@ -129,16 +129,24 @@ struct ReviewView: View {
                                     .buttonStyle(.borderedProminent)
                                     .padding(.horizontal)
                                 }
-
-                                ratingBar(for: item)
                             } else {
                                 emptyReviewState
                             }
                         }
-                        .padding(.bottom, 96)
+                        .frame(maxWidth: .infinity)
+                        .padding(.bottom, 12)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+
+                    if mode != .aiExam, let item = currentItem {
+                        ratingBar(for: item)
+                            .padding(.bottom, 76)
+                    } else {
+                        Spacer()
+                            .frame(height: 76)
+                    }
                 }
+                .frame(maxWidth: .infinity)
                 .padding(.top, 4)
             }
             .navigationTitle("LexiCunning Review")
@@ -849,6 +857,7 @@ struct ReviewView: View {
                 }
             }
         }
+        .frame(maxWidth: .infinity)
         .padding(.horizontal)
     }
 
