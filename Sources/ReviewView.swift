@@ -274,6 +274,9 @@ struct ReviewView: View {
                 .minimumScaleFactor(0.75)
                 .fixedSize(horizontal: true, vertical: false)
 
+            Spacer()
+                .frame(width: 10)
+
             Button("Reset") {
                 resetSession()
             }
@@ -774,6 +777,8 @@ struct ReviewView: View {
                 }
             }
 
+            Spacer(minLength: 0)
+
             Divider()
 
             if showMeaning {
@@ -795,7 +800,7 @@ struct ReviewView: View {
                     .foregroundStyle(.secondary)
             }
         }
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, minHeight: mode == .flashcard ? 205 : nil)
         .padding(13)
         .background(Color(.secondarySystemGroupedBackground))
         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
