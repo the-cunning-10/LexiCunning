@@ -102,64 +102,47 @@ struct ReviewView: View {
                 .ignoresSafeArea()
 
                 VStack(spacing: 8) {
-                    topHeader
-                    dailyFocusCard
-
-                    Picker("Mode", selection: $mode) {
-                        ForEach(ReviewMode.allCases, id: \.self) { m in
-                            Text(m.rawValue).tag(m)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .padding(.horizontal)
-                    .onChange(of: mode) { newMode in
-                        showMeaning = false
-                        selectedChoice = nil
-                        fillBlankChoiceKey = ""
-                        examGeneratedExample = ""
-                        if newMode == .fillBlank, let item = currentItem {
-                            prepareFillBlankChoicesIfNeeded(for: item)
-                        } else if newMode == .aiExam {
-                            startSmartExam(customPool: nil, count: selectedExamLength)
-                        }
-                    }
+                    fixedHeaderSection
 
                     if let question = activeExamQuestion, examPickedOption != nil {
                         fixedExamNextBar(for: question)
                     }
 
-                    if mode == .aiExam {
-                        aiExamSection
-                    } else if let item = currentItem {
-                        reviewCard(item)
+                    ScrollView(showsIndicators: false) {
+                        VStack(spacing: 8) {
+                            if mode == .aiExam {
+                                aiExamSection
+                            } else if let item = currentItem {
+                                reviewCard(item)
 
-                        if mode == .flashcard {
-                            Button {
-                                withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
-                                    showMeaning.toggle()
+                                if mode == .flashcard {
+                                    Button {
+                                        withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
+                                            showMeaning.toggle()
+                                        }
+                                    } label: {
+                                        Label(showMeaning ? "Hide Meaning" : "Reveal Meaning", systemImage: showMeaning ? "eye.slash.fill" : "eye.fill")
+                                            .font(.subheadline.bold())
+                                            .frame(maxWidth: .infinity)
+                                            .padding(.vertical, 8)
+                                    }
+                                    .buttonStyle(.borderedProminent)
+                                    .padding(.horizontal)
                                 }
-                            } label: {
-                                Label(showMeaning ? "Hide Meaning" : "Reveal Meaning", systemImage: showMeaning ? "eye.slash.fill" : "eye.fill")
-                                    .font(.subheadline.bold())
-                                    .frame(maxWidth: .infinity)
-                                    .padding(.vertical, 8)
+
+                                ratingBar(for: item)
+                            } else {
+                                emptyReviewState
                             }
-                            .buttonStyle(.borderedProminent)
-                            .padding(.horizontal)
                         }
-
-                        ratingBar(for: item)
-                    } else {
-                        emptyReviewState
+                        .padding(.bottom, 96)
                     }
-
-                    Spacer(minLength: 82)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 }
-                .padding(.top, 2)
+                .padding(.top, 4)
             }
             .navigationTitle("LexiCunning Review")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(.hidden, for: .navigationBar)
             .onAppear {
                 touchDailyStreak()
                 normalizePosition()
@@ -183,6 +166,33 @@ struct ReviewView: View {
                 selectedChoice = nil
             }
         }
+    }
+
+    private var fixedHeaderSection: some View {
+        VStack(spacing: 8) {
+            topHeader
+            dailyFocusCard
+
+            Picker("Mode", selection: $mode) {
+                ForEach(ReviewMode.allCases, id: \.self) { m in
+                    Text(m.rawValue).tag(m)
+                }
+            }
+            .pickerStyle(.segmented)
+            .padding(.horizontal)
+            .onChange(of: mode) { newMode in
+                showMeaning = false
+                selectedChoice = nil
+                fillBlankChoiceKey = ""
+                examGeneratedExample = ""
+                if newMode == .fillBlank, let item = currentItem {
+                    prepareFillBlankChoicesIfNeeded(for: item)
+                } else if newMode == .aiExam {
+                    startSmartExam(customPool: nil, count: selectedExamLength)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
     }
 
     private func fixedExamNextBar(for question: AIExamQuestion) -> some View {
@@ -260,6 +270,7 @@ struct ReviewView: View {
                     .fixedSize(horizontal: true, vertical: false)
             }
         }
+        .frame(maxWidth: .infinity)
         .padding(.horizontal, 12)
         .padding(.vertical, 7)
         .background(.ultraThinMaterial)
@@ -351,6 +362,7 @@ struct ReviewView: View {
                 }
             }
         }
+        .frame(maxWidth: .infinity)
         .padding(11)
         .background(Color(.secondarySystemGroupedBackground))
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
