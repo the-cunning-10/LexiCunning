@@ -235,16 +235,30 @@ struct ReviewView: View {
         .padding(.horizontal)
     }
 
+    private var counterLabelText: String {
+        if mode == .aiExam, !examQuestions.isEmpty, !examFinished {
+            return "\(examIndex + 1)/\(examQuestions.count)"
+        } else if !orderedEntries.isEmpty {
+            let safeIdx = min(max(currentPos, 0), orderedEntries.count - 1)
+            return "\(safeIdx + 1)/\(orderedEntries.count)"
+        }
+        return ""
+    }
+
     private var topHeader: some View {
         HStack(spacing: 8) {
             Label("\(streakDays)d Streak", systemImage: "bolt.fill")
                 .font(.caption.bold().monospacedDigit())
                 .foregroundStyle(.indigo)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
                 .fixedSize(horizontal: true, vertical: false)
 
             Label("Rev: \(activeReviewedCount)", systemImage: "flame.fill")
                 .font(.caption.bold().monospacedDigit())
                 .foregroundStyle(.orange)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
                 .fixedSize(horizontal: true, vertical: false)
 
             Button("Reset") {
@@ -257,17 +271,13 @@ struct ReviewView: View {
 
             Spacer(minLength: 4)
 
-            if mode == .aiExam, !examQuestions.isEmpty, !examFinished {
-                Text("\(examIndex + 1)/\(examQuestions.count)")
+            if !counterLabelText.isEmpty {
+                Text(counterLabelText)
                     .font(.caption.bold().monospacedDigit())
                     .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: true, vertical: false)
-            } else if !orderedEntries.isEmpty {
-                let safeIdx = min(max(currentPos, 0), orderedEntries.count - 1)
-                Text("\(safeIdx + 1)/\(orderedEntries.count)")
-                    .font(.caption.bold().monospacedDigit())
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: true, vertical: false)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .frame(minWidth: 44, alignment: .trailing)
             }
         }
         .frame(maxWidth: .infinity)
@@ -291,6 +301,8 @@ struct ReviewView: View {
                 Text("Health \(health)%")
                     .font(.caption2.bold().monospacedDigit())
                     .foregroundStyle(health >= 70 ? .green : .orange)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
             }
 
             if !topWeak.isEmpty {
