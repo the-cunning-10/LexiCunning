@@ -204,8 +204,12 @@ struct VocabListView: View {
                         Button(role: .destructive) {
                             showDeleteConfirmation = true
                         } label: {
-                            Label("Delete (\(selectedIDs.count))", systemImage: "trash.fill")
-                                .font(.caption.bold())
+                            HStack(spacing: 4) {
+                                Image(systemName: "trash.fill")
+                                Text("Delete (\(selectedIDs.count))")
+                            }
+                            .font(.caption.bold())
+                            .fixedSize(horizontal: true, vertical: false)
                         }
                         .disabled(selectedIDs.isEmpty)
                     } else {
@@ -253,36 +257,33 @@ struct VocabListView: View {
     }
 
     private var selectionToolbar: some View {
-        HStack(spacing: 10) {
+        let allFilteredSelected = !filteredEntries.isEmpty && selectedIDs.count == filteredEntries.count
+
+        return HStack(spacing: 12) {
             Text("\(selectedIDs.count) selected")
                 .font(.caption.bold().monospacedDigit())
                 .foregroundStyle(.indigo)
+                .fixedSize(horizontal: true, vertical: false)
 
-            Spacer()
+            Spacer(minLength: 8)
 
-            Button(selectedIDs.count == filteredEntries.count && !filteredEntries.isEmpty ? "Clear All" : "Select All") {
-                if selectedIDs.count == filteredEntries.count && !filteredEntries.isEmpty {
+            Button {
+                if allFilteredSelected {
                     selectedIDs.removeAll()
                 } else {
                     selectedIDs = Set(filteredEntries.map(\.id))
                 }
+            } label: {
+                Text(allFilteredSelected ? "Clear All" : "Select All")
+                    .font(.caption.bold())
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
             }
-            .font(.caption.bold())
             .buttonStyle(.bordered)
             .controlSize(.small)
-
-            Button(role: .destructive) {
-                showDeleteConfirmation = true
-            } label: {
-                Label("Delete", systemImage: "trash")
-                    .font(.caption.bold())
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(.red)
-            .controlSize(.small)
-            .disabled(selectedIDs.isEmpty)
         }
-        .padding(10)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
         .background(Color(.secondarySystemGroupedBackground))
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
@@ -311,7 +312,7 @@ struct VocabListView: View {
     }
 
     private var summaryStatsRow: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
             statBox(title: "Total", value: "\(entries.count)", icon: "books.vertical.fill", tint: .indigo)
             statBox(title: "Due Now", value: "\(dueCount)", icon: "clock.badge.exclamationmark.fill", tint: .orange)
             statBox(title: "Mastered", value: "\(masteredCount)", icon: "rosette", tint: .green)
@@ -320,27 +321,29 @@ struct VocabListView: View {
 
     private func statBox(title: String, value: String, icon: String, tint: Color) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 5) {
+            HStack(spacing: 4) {
                 Image(systemName: icon)
-                    .font(.caption.bold())
+                    .font(.caption2.bold())
                     .foregroundStyle(tint)
                 Text(title)
-                    .font(.caption.weight(.semibold))
+                    .font(.caption2.weight(.semibold))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
             Text(value)
                 .font(.title3.bold().monospacedDigit())
                 .foregroundStyle(.primary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
+        .padding(10)
         .background(Color(.secondarySystemGroupedBackground))
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
     private func entryCard(_ item: VocabEntry) -> some View {
-        let isSpeaking = speech.speakingKey == "list-\(item.id)"
+        let isSpeakingWord = speech.speakingKey == "list-\(item.id)"
+        let isSpeakingExample = speech.speakingKey == "ex-\(item.id)"
         let isSelected = selectedIDs.contains(item.id)
 
         return VStack(alignment: .leading, spacing: 10) {
@@ -374,7 +377,7 @@ struct VocabListView: View {
                     Button {
                         speech.speak(item.english, key: "list-\(item.id)")
                     } label: {
-                        Image(systemName: isSpeaking ? "speaker.wave.3.fill" : "speaker.wave.2.fill")
+                        Image(systemName: isSpeakingWord ? "speaker.wave.3.fill" : "speaker.wave.2.fill")
                             .font(.subheadline)
                             .foregroundStyle(.indigo)
                             .padding(7)
@@ -401,11 +404,11 @@ struct VocabListView: View {
                     .fixedSize(horizontal: false, vertical: true)
 
                 Button {
-                    regenerateExample(for: item)
+                    speech.speak(item.example, key: "ex-\(item.id)")
                 } label: {
-                    Image(systemName: "play.circle")
+                    Image(systemName: isSpeakingExample ? "speaker.wave.3.fill" : "play.circle.fill")
                         .font(.title3)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(isSpeakingExample ? .indigo : .secondary)
                 }
                 .buttonStyle(.plain)
             }
@@ -539,30 +542,6 @@ struct VocabListView: View {
             await MainActor.run {
                 statusBannerText = result.1
                 isTestingGemini = false
-            }
-        }
-    }
-
-    private func regenerateExample(for item: VocabEntry) {
-        let targetID = item.id
-        let eng = item.english
-        let mean = item.meaning
-        let phrase = item.isPhrase
-        let salt = Int.random(in: 1...999_999)
-
-        Task {
-            let generated = await AdvancedAISentenceEngine.generateOnlineExample(
-                for: eng,
-                meaning: mean,
-                isPhrase: phrase,
-                salt: salt
-            )
-            await MainActor.run {
-                if let idx = entries.firstIndex(where: { $0.id == targetID }), !generated.isEmpty {
-                    entries[idx].example = generated
-                    VocabStorage.save(entries)
-                    statusBannerText = "Updated example for “\(eng)”."
-                }
             }
         }
     }
