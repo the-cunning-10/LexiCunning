@@ -129,7 +129,7 @@ struct VocabListView: View {
                     }
                     .padding(.horizontal)
                     .padding(.top, 8)
-                    .padding(.bottom, 108)
+                    .padding(.bottom, 112)
                 }
                 .searchable(text: $searchText, prompt: "Search words or phrases")
             }
@@ -254,6 +254,27 @@ struct VocabListView: View {
                 geminiSettingsSheet
             }
         }
+    }
+
+    private func toggleMastered(for item: VocabEntry) {
+        guard let idx = entries.firstIndex(where: { $0.id == item.id }) else { return }
+        let nextMastered = !entries[idx].mastered
+        entries[idx].mastered = nextMastered
+
+        if nextMastered {
+            entries[idx].repetitions = max(entries[idx].repetitions, 3)
+            entries[idx].intervalDays = max(entries[idx].intervalDays, 7)
+            entries[idx].nextReviewDate = Date().addingTimeInterval(TimeInterval(entries[idx].intervalDays) * 86_400)
+        } else {
+            entries[idx].repetitions = 0
+            entries[idx].intervalDays = 0
+            entries[idx].nextReviewDate = Date()
+        }
+
+        VocabStorage.save(entries)
+        statusBannerText = nextMastered
+            ? "Marked “\(item.english)” as Mastered."
+            : "Moved “\(item.english)” back to Learning."
     }
 
     private var selectionToolbar: some View {
@@ -442,12 +463,21 @@ struct VocabListView: View {
 
                 Spacer()
 
-                Label(
-                    item.mastered ? "Mastered" : "Learning",
-                    systemImage: item.mastered ? "checkmark.seal.fill" : "circle.dotted"
-                )
-                .font(.caption.bold())
-                .foregroundStyle(item.mastered ? .green : .orange)
+                Button {
+                    toggleMastered(for: item)
+                } label: {
+                    Label(
+                        item.mastered ? "Mastered" : "Learning",
+                        systemImage: item.mastered ? "checkmark.seal.fill" : "circle.dotted"
+                    )
+                    .font(.caption.bold())
+                    .foregroundStyle(item.mastered ? .green : .orange)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background((item.mastered ? Color.green : Color.orange).opacity(0.12))
+                    .clipShape(Capsule())
+                }
+                .buttonStyle(.plain)
             }
         }
         .padding(14)
