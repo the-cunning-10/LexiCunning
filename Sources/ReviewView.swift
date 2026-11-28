@@ -101,7 +101,7 @@ struct ReviewView: View {
                 )
                 .ignoresSafeArea()
 
-                VStack(spacing: 8) {
+                VStack(spacing: 6) {
                     fixedHeaderSection
 
                     if let question = activeExamQuestion, examPickedOption != nil {
@@ -109,7 +109,7 @@ struct ReviewView: View {
                     }
 
                     ScrollView(showsIndicators: false) {
-                        VStack(spacing: 8) {
+                        VStack(spacing: 6) {
                             if mode == .aiExam {
                                 aiExamSection
                             } else if let item = currentItem {
@@ -119,25 +119,26 @@ struct ReviewView: View {
                             }
                         }
                         .frame(maxWidth: .infinity)
-                        .padding(.bottom, 10)
+                        .padding(.bottom, 6)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
 
                     if mode == .flashcard, currentItem != nil {
                         fixedRevealMeaningButton
+                            .padding(.bottom, 2)
                     }
 
                     if mode != .aiExam, let item = currentItem {
                         ratingBar(for: item)
                             .padding(.top, 2)
-                            .padding(.bottom, 84)
+                            .padding(.bottom, 76)
                     } else {
                         Spacer()
-                            .frame(height: 84)
+                            .frame(height: 76)
                     }
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.top, 4)
+                .padding(.top, 2)
             }
             .navigationTitle("LexiCunning Review")
             .navigationBarTitleDisplayMode(.inline)
@@ -175,14 +176,14 @@ struct ReviewView: View {
             Label(showMeaning ? "Hide Meaning" : "Reveal Meaning", systemImage: showMeaning ? "eye.slash.fill" : "eye.fill")
                 .font(.subheadline.bold())
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 8)
+                .padding(.vertical, 7)
         }
         .buttonStyle(.borderedProminent)
         .padding(.horizontal)
     }
 
     private var fixedHeaderSection: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 6) {
             topHeader
             dailyFocusCard
 
@@ -275,7 +276,7 @@ struct ReviewView: View {
                 .fixedSize(horizontal: true, vertical: false)
 
             Spacer()
-                .frame(width: 10)
+                .frame(width: 16)
 
             Button("Reset") {
                 resetSession()
@@ -298,7 +299,7 @@ struct ReviewView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.horizontal, 10)
-        .padding(.vertical, 7)
+        .padding(.vertical, 6)
         .background(.ultraThinMaterial)
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         .padding(.horizontal)
@@ -308,7 +309,7 @@ struct ReviewView: View {
         let topWeak = Array(weakestEntries.prefix(3))
         let health = SmartExamCoach.masteryHealthPercent(for: entries)
 
-        return VStack(alignment: .leading, spacing: 7) {
+        return VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Label("Daily AI Focus", systemImage: "sparkles")
                     .font(.caption.bold())
@@ -337,7 +338,7 @@ struct ReviewView: View {
                             }
                             .font(.caption2.weight(.semibold))
                             .padding(.horizontal, 8)
-                            .padding(.vertical, 5)
+                            .padding(.vertical, 4)
                             .background(Color.indigo.opacity(0.1))
                             .foregroundStyle(.primary)
                             .clipShape(Capsule())
@@ -357,7 +358,7 @@ struct ReviewView: View {
                     Text("5 Qs")
                         .font(.caption.bold())
                         .lineLimit(1)
-                        .frame(maxWidth: .infinity, minHeight: 30)
+                        .frame(maxWidth: .infinity, minHeight: 28)
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(.indigo)
@@ -370,7 +371,7 @@ struct ReviewView: View {
                     Text("10 Qs")
                         .font(.caption.bold())
                         .lineLimit(1)
-                        .frame(maxWidth: .infinity, minHeight: 30)
+                        .frame(maxWidth: .infinity, minHeight: 28)
                 }
                 .buttonStyle(.bordered)
 
@@ -383,7 +384,7 @@ struct ReviewView: View {
                         Text("Rescue")
                             .font(.caption.bold())
                             .lineLimit(1)
-                            .frame(maxWidth: .infinity, minHeight: 30)
+                            .frame(maxWidth: .infinity, minHeight: 28)
                     }
                     .buttonStyle(.bordered)
                     .tint(.orange)
@@ -391,7 +392,7 @@ struct ReviewView: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(11)
+        .padding(10)
         .background(Color(.secondarySystemGroupedBackground))
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .padding(.horizontal)
@@ -684,7 +685,7 @@ struct ReviewView: View {
     private func reviewCard(_ item: VocabEntry) -> some View {
         let isSpeaking = speech.speakingKey == "rev-\(item.id)"
 
-        return VStack(spacing: 10) {
+        return VStack(spacing: 8) {
             HStack {
                 Text(item.isPhrase ? "PHRASE" : "WORD")
                     .font(.caption2.bold())
@@ -800,8 +801,8 @@ struct ReviewView: View {
                     .foregroundStyle(.secondary)
             }
         }
-        .frame(maxWidth: .infinity, minHeight: mode == .flashcard ? 205 : nil)
-        .padding(13)
+        .frame(maxWidth: .infinity, minHeight: mode == .flashcard ? 195 : nil)
+        .padding(12)
         .background(Color(.secondarySystemGroupedBackground))
         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         .shadow(color: .black.opacity(0.06), radius: 10, x: 0, y: 4)
@@ -823,141 +824,4 @@ struct ReviewView: View {
         let randomSalt = Int.random(in: 1...999_999)
 
         Task {
-            let newExample = await AdvancedAISentenceEngine.generateOnlineExample(
-                for: eng,
-                meaning: mean,
-                isPhrase: phrase,
-                salt: randomSalt
-            )
-            await MainActor.run {
-                if let idx = entries.firstIndex(where: { $0.id == targetID }), !newExample.isEmpty {
-                    entries[idx].example = newExample
-                    VocabStorage.save(entries)
-                }
-                isGeneratingOnlineExample = false
-            }
-        }
-    }
-
-    private func ratingBar(for item: VocabEntry) -> some View {
-        VStack(spacing: 5) {
-            Text("How well did you recall it?")
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-
-            HStack(spacing: 8) {
-                ForEach(VocabEntry.ReviewRating.allCases, id: \.self) { rating in
-                    Button {
-                        rateCurrentItem(item, rating: rating)
-                    } label: {
-                        VStack(spacing: 2) {
-                            Text(rating.rawValue)
-                                .font(.caption.bold())
-                            Text(rating.subtitle)
-                                .font(.system(size: 10))
-                                .opacity(0.85)
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 7)
-                        .background(rating.color.opacity(0.15))
-                        .foregroundStyle(rating.color)
-                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal)
-    }
-
-    private var emptyReviewState: some View {
-        VStack(spacing: 10) {
-            Image(systemName: "rectangle.stack.badge.plus")
-                .font(.system(size: 36))
-                .foregroundStyle(.indigo)
-            Text("Nothing to Review Yet")
-                .font(.subheadline.bold())
-            Text("Add words or phrases in Vocabulary.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
-        .padding(24)
-    }
-
-    private func touchDailyStreak() {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd"
-        let today = formatter.string(from: Date())
-
-        if lastActiveDay.isEmpty {
-            streakDays = max(1, streakDays)
-            lastActiveDay = today
-            return
-        }
-
-        if lastActiveDay == today {
-            return
-        }
-
-        if let lastDate = formatter.date(from: lastActiveDay),
-           let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: Date()) {
-            let yesterdayStr = formatter.string(from: yesterday)
-            let lastStr = formatter.string(from: lastDate)
-            if lastStr == yesterdayStr {
-                streakDays += 1
-            } else {
-                streakDays = 1
-            }
-        } else {
-            streakDays = 1
-        }
-        lastActiveDay = today
-    }
-
-    private func normalizePosition() {
-        if orderedEntries.isEmpty {
-            currentPos = 0
-        } else if currentPos >= orderedEntries.count {
-            currentPos = 0
-        } else if currentPos < 0 {
-            currentPos = 0
-        }
-    }
-
-    private func rateCurrentItem(_ item: VocabEntry, rating: VocabEntry.ReviewRating) {
-        touchDailyStreak()
-        guard let idx = entries.firstIndex(where: { $0.id == item.id }) else { return }
-        entries[idx].applyReview(rating: rating)
-        VocabStorage.save(entries)
-
-        var updatedIDs = reviewedIDs
-        updatedIDs.insert(item.id)
-        storedReviewedIDs = {
-            let validIDs = Set(entries.map(\.id))
-            let cleaned = Array(updatedIDs.intersection(validIDs))
-            guard let data = try? JSONEncoder().encode(cleaned),
-                  let raw = String(data: data, encoding: .utf8) else { return "[]" }
-            return raw
-        }()
-
-        showMeaning = false
-        selectedChoice = nil
-        fillBlankChoiceKey = ""
-        if !orderedEntries.isEmpty {
-            currentPos = (currentPos + 1) % orderedEntries.count
-        }
-    }
-
-    private func resetSession() {
-        showMeaning = false
-        selectedChoice = nil
-        fillBlankChoiceKey = ""
-        examGeneratedExample = ""
-        storedReviewedIDs = "[]"
-        currentPos = 0
-        if mode == .aiExam {
-            startSmartExam(customPool: nil, count: selectedExamLength)
-        }
-    }
-}
+            let newExample = await AdvancedAISentenceEngine.generate
