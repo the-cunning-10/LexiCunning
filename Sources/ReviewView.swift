@@ -125,16 +125,16 @@ struct ReviewView: View {
 
                     if mode == .flashcard, currentItem != nil {
                         fixedRevealMeaningButton
-                            .padding(.bottom, 2)
+                            .padding(.bottom, 1)
                     }
 
                     if mode != .aiExam, let item = currentItem {
                         ratingBar(for: item)
-                            .padding(.top, 2)
-                            .padding(.bottom, 76)
+                            .padding(.top, 1)
+                            .padding(.bottom, 56)
                     } else {
                         Spacer()
-                            .frame(height: 76)
+                            .frame(height: 56)
                     }
                 }
                 .frame(maxWidth: .infinity)
