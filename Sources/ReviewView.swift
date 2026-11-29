@@ -268,16 +268,6 @@ struct ReviewView: View {
                 .minimumScaleFactor(0.8)
                 .fixedSize(horizontal: true, vertical: false)
 
-            Label("Rev: \(activeReviewedCount)", systemImage: "flame.fill")
-                .font(.system(size: 10, weight: .bold).monospacedDigit())
-                .foregroundStyle(.orange)
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
-                .fixedSize(horizontal: true, vertical: false)
-
-            Spacer()
-                .frame(width: 16)
-
             Button("Reset") {
                 resetSession()
             }
@@ -285,6 +275,16 @@ struct ReviewView: View {
             .buttonStyle(.bordered)
             .controlSize(.mini)
             .fixedSize(horizontal: true, vertical: false)
+
+            Spacer()
+                .frame(width: 10)
+
+            Label("Rev: \(activeReviewedCount)", systemImage: "flame.fill")
+                .font(.system(size: 10, weight: .bold).monospacedDigit())
+                .foregroundStyle(.orange)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+                .fixedSize(horizontal: true, vertical: false)
 
             Spacer(minLength: 4)
 
@@ -824,4 +824,141 @@ struct ReviewView: View {
         let randomSalt = Int.random(in: 1...999_999)
 
         Task {
-            let newExample = await AdvancedAISentenceEngine.generate
+            let newExample = await AdvancedAISentenceEngine.generateOnlineExample(
+                for: eng,
+                meaning: mean,
+                isPhrase: phrase,
+                salt: randomSalt
+            )
+            await MainActor.run {
+                if let idx = entries.firstIndex(where: { $0.id == targetID }), !newExample.isEmpty {
+                    entries[idx].example = newExample
+                    VocabStorage.save(entries)
+                }
+                isGeneratingOnlineExample = false
+            }
+        }
+    }
+
+    private func ratingBar(for item: VocabEntry) -> some View {
+        VStack(spacing: 4) {
+            Text("How well did you recall it?")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+
+            HStack(spacing: 8) {
+                ForEach(VocabEntry.ReviewRating.allCases, id: \.self) { rating in
+                    Button {
+                        rateCurrentItem(item, rating: rating)
+                    } label: {
+                        VStack(spacing: 2) {
+                            Text(rating.rawValue)
+                                .font(.caption.bold())
+                            Text(rating.subtitle)
+                                .font(.system(size: 10))
+                                .opacity(0.85)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 7)
+                        .background(rating.color.opacity(0.15))
+                        .foregroundStyle(rating.color)
+                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal)
+    }
+
+    private var emptyReviewState: some View {
+        VStack(spacing: 10) {
+            Image(systemName: "rectangle.stack.badge.plus")
+                .font(.system(size: 36))
+                .foregroundStyle(.indigo)
+            Text("Nothing to Review Yet")
+                .font(.subheadline.bold())
+            Text("Add words or phrases in Vocabulary.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .padding(24)
+    }
+
+    private func touchDailyStreak() {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd"
+        let today = formatter.string(from: Date())
+
+        if lastActiveDay.isEmpty {
+            streakDays = max(1, streakDays)
+            lastActiveDay = today
+            return
+        }
+
+        if lastActiveDay == today {
+            return
+        }
+
+        if let lastDate = formatter.date(from: lastActiveDay),
+           let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: Date()) {
+            let yesterdayStr = formatter.string(from: yesterday)
+            let lastStr = formatter.string(from: lastDate)
+            if lastStr == yesterdayStr {
+                streakDays += 1
+            } else {
+                streakDays = 1
+            }
+        } else {
+            streakDays = 1
+        }
+        lastActiveDay = today
+    }
+
+    private func normalizePosition() {
+        if orderedEntries.isEmpty {
+            currentPos = 0
+        } else if currentPos >= orderedEntries.count {
+            currentPos = 0
+        } else if currentPos < 0 {
+            currentPos = 0
+        }
+    }
+
+    private func rateCurrentItem(_ item: VocabEntry, rating: VocabEntry.ReviewRating) {
+        touchDailyStreak()
+        guard let idx = entries.firstIndex(where: { $0.id == item.id }) else { return }
+        entries[idx].applyReview(rating: rating)
+        VocabStorage.save(entries)
+
+        var updatedIDs = reviewedIDs
+        updatedIDs.insert(item.id)
+        storedReviewedIDs = {
+            let validIDs = Set(entries.map(\.id))
+            let cleaned = Array(updatedIDs.intersection(validIDs))
+            guard let data = try? JSONEncoder().encode(cleaned),
+                  let raw = String(data: data, encoding: .utf8) else { return "[]" }
+            return raw
+        }()
+
+        showMeaning = false
+        selectedChoice = nil
+        fillBlankChoiceKey = ""
+        if !orderedEntries.isEmpty {
+            currentPos = (currentPos + 1) % orderedEntries.count
+        }
+    }
+
+    private func resetSession() {
+        showMeaning = false
+        selectedChoice = nil
+        fillBlankChoiceKey = ""
+        examGeneratedExample = ""
+        storedReviewedIDs = "[]"
+        currentPos = 0
+        if mode == .aiExam {
+            startSmartExam(customPool: nil, count: selectedExamLength)
+        }
+    }
+}
