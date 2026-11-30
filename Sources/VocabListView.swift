@@ -1,5 +1,6 @@
 // VocabListView.swift
 import SwiftUI
+import UniformTypeIdentifiers
 
 enum VocabFilter: String, CaseIterable {
     case all = "All"
@@ -39,6 +40,7 @@ struct VocabListView: View {
     @State private var isSelectionMode = false
     @State private var selectedIDs: Set<UUID> = []
     @State private var showDeleteConfirmation = false
+    @State private var showFileImporter = false
 
     private var currentAppearance: AppAppearanceMode {
         AppAppearanceMode(rawValue: storedAppearance) ?? .system
@@ -180,6 +182,21 @@ struct VocabListView: View {
                             Divider()
 
                             Button {
+                                exportLexiCunning()
+                            } label: {
+                                Label("Export", systemImage: "square.and.arrow.up")
+                            }
+                            .disabled(entries.isEmpty)
+
+                            Button {
+                                triggerLexiCunningImport()
+                            } label: {
+                                Label("Import", systemImage: "square.and.arrow.down")
+                            }
+
+                            Divider()
+
+                            Button {
                                 regenerateExamplesForAll()
                             } label: {
                                 Label(
@@ -226,6 +243,19 @@ struct VocabListView: View {
                     }
                 }
             }
+            .fileImporter(
+                isPresented: $showFileImporter,
+                allowedContentTypes: [.json, .plainText, .data],
+                allowsMultipleSelection: false
+            ) { result in
+                switch result {
+                case .success(let urls):
+                    guard let fileURL = urls.first else { return }
+                    applyImport(from: fileURL)
+                case .failure(let error):
+                    statusBannerText = "Import failed: \(error.localizedDescription)"
+                }
+            }
             .confirmationDialog(
                 "Delete \(selectedIDs.count) selected item(s)?",
                 isPresented: $showDeleteConfirmation,
@@ -253,6 +283,36 @@ struct VocabListView: View {
             .sheet(isPresented: $showGeminiSettingsSheet) {
                 geminiSettingsSheet
             }
+        }
+    }
+
+    private func exportLexiCunning() {
+        guard !entries.isEmpty,
+              let fileURL = VocabFileTransfer.writeLexiCunningFile(entries: entries) else {
+            statusBannerText = "Could not prepare \(VocabFileTransfer.fullFileName)."
+            return
+        }
+        statusBannerText = "Prepared \(VocabFileTransfer.fullFileName) (\(entries.count) entries)."
+        VocabFileTransfer.presentShareSheet(for: fileURL)
+    }
+
+    private func triggerLexiCunningImport() {
+        if let localURL = VocabFileTransfer.localLexiCunningURL,
+           FileManager.default.fileExists(atPath: localURL.path) {
+            applyImport(from: localURL)
+            return
+        }
+        showFileImporter = true
+    }
+
+    private func applyImport(from url: URL) {
+        switch VocabFileTransfer.importFromFileURL(url, into: entries) {
+        case .success(let result):
+            entries = result.entries
+            VocabStorage.save(entries)
+            statusBannerText = "Imported \(result.addedCount) new item(s) from \(VocabFileTransfer.fullFileName)."
+        case .failure(let error):
+            statusBannerText = "Import error: \(error.localizedDescription)"
         }
     }
 
