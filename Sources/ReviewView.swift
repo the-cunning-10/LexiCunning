@@ -280,7 +280,7 @@ struct ReviewView: View {
                 .frame(width: 4)
 
             Label("Rev: \(activeReviewedCount)", systemImage: "flame.fill")
-                .font(.system(size: 10, weight: .bold).monospacedDigit())
+                .font(.system(size: 11, weight: .bold).monospacedDigit())
                 .foregroundStyle(.orange)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
@@ -428,24 +428,19 @@ struct ReviewView: View {
                     Button {
                         generateInfiniteOnlineExampleForExam(question: question)
                     } label: {
-                        HStack(spacing: 4) {
-                            if isGeneratingExamExample {
-                                ProgressView()
-                                    .scaleEffect(0.7)
-                            } else {
-                                Image(systemName: "sparkles")
-                                    .font(.system(size: 10, weight: .bold))
-                            }
-                            Text("AI \(question.kind.rawValue)")
+                        if isGeneratingExamExample {
+                            ProgressView()
+                                .scaleEffect(0.75)
+                        } else {
+                            Label("AI \(question.kind.rawValue)", systemImage: "sparkles")
                                 .font(.system(size: 10, weight: .bold))
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
                         }
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(Color.indigo.opacity(0.15))
-                        .foregroundStyle(.indigo)
-                        .clipShape(Capsule())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.bordered)
+                    .controlSize(.mini)
+                    .tint(.indigo)
                     .disabled(isGeneratingExamExample)
 
                     Spacer()
