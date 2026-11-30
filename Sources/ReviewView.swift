@@ -428,19 +428,19 @@ struct ReviewView: View {
                     Button {
                         generateInfiniteOnlineExampleForExam(question: question)
                     } label: {
-                        HStack(spacing: 5) {
+                        HStack(spacing: 4) {
                             if isGeneratingExamExample {
                                 ProgressView()
                                     .scaleEffect(0.7)
                             } else {
                                 Image(systemName: "sparkles")
-                                    .font(.caption2.bold())
+                                    .font(.system(size: 10, weight: .bold))
                             }
                             Text("AI \(question.kind.rawValue)")
-                                .font(.caption2.bold())
+                                .font(.system(size: 10, weight: .bold))
                         }
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 4)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
                         .background(Color.indigo.opacity(0.15))
                         .foregroundStyle(.indigo)
                         .clipShape(Capsule())
