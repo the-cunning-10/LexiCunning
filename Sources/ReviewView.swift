@@ -260,7 +260,7 @@ struct ReviewView: View {
     }
 
     private var topHeader: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 5) {
             Label("\(streakDays)d Streak", systemImage: "bolt.fill")
                 .font(.caption2.bold().monospacedDigit())
                 .foregroundStyle(.indigo)
@@ -277,13 +277,13 @@ struct ReviewView: View {
             .fixedSize(horizontal: true, vertical: false)
 
             Spacer()
-                .frame(width: 10)
+                .frame(width: 4)
 
             Label("Rev: \(activeReviewedCount)", systemImage: "flame.fill")
-                .font(.system(size: 10, weight: .bold).monospacedDigit())
+                .font(.caption.bold().monospacedDigit())
                 .foregroundStyle(.orange)
                 .lineLimit(1)
-                .minimumScaleFactor(0.75)
+                .minimumScaleFactor(0.8)
                 .fixedSize(horizontal: true, vertical: false)
 
             Spacer(minLength: 4)
@@ -705,10 +705,13 @@ struct ReviewView: View {
                             .scaleEffect(0.75)
                     } else {
                         Label("AI Example", systemImage: "sparkles")
-                            .font(.caption2.bold())
+                            .font(.system(size: 10, weight: .bold))
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
                     }
                 }
                 .buttonStyle(.bordered)
+                .controlSize(.mini)
                 .tint(.indigo)
                 .disabled(isGeneratingOnlineExample)
 
