@@ -280,7 +280,7 @@ struct ReviewView: View {
                 .frame(width: 4)
 
             Label("Rev: \(activeReviewedCount)", systemImage: "flame.fill")
-                .font(.caption.bold().monospacedDigit())
+                .font(.system(size: 10, weight: .bold).monospacedDigit())
                 .foregroundStyle(.orange)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
